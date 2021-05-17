@@ -5,7 +5,7 @@ Here's an example `.github/workflows/pronto.yml` workflow file using the `github
 
 ```yml
 name: Pronto
-on: [pull_request]
+on: [pull_request_target]
 
 jobs:
   pronto:
@@ -27,6 +27,15 @@ jobs:
 > - `${{ github.token }}` is scoped to the current repository, so if you want to checkout a different repository that is private you will need to provide your own [PAT](https://help.github.com/en/github/authenticating-to-github/creating-a-personal-access-token-for-the-command-line). e.g ${{ secrets.GitHub_PAT }} # `GitHub_PAT` is a secret that contains your PAT.
 
 ### Notes:- 
+#### * Known Issues
+
+"Resource not accessible by integration"
+
+* `pull_request_target` lets you execute actions triggered by pull requests, but have access to secrets (the file available are from the main branch, not the PR)
+
+* `workflow_run` lets you run actions after other actions have completed, with access to secrets
+
+[this](https://github.blog/2020-08-03-github-actions-improvements-for-fork-and-pull-request-workflows/) blog post provides details of GitHub Actions improvements for fork and pull request workflows
 
 #### * Checkout code
 
