@@ -26,6 +26,72 @@ jobs:
 ```
 > - `${{ github.token }}` is scoped to the current repository, so if you want to checkout a different repository that is private you will need to provide your own [PAT](https://help.github.com/en/github/authenticating-to-github/creating-a-personal-access-token-for-the-command-line). e.g ${{ secrets.GitHub_PAT }} # `GitHub_PAT` is a secret that contains your PAT.
 
+If you intend to use bundler/`Gemfile` to manage all the dependencies (e.g. all the `rubocop` extension gems):
+```yml
+name: Pronto
+on: [pull_request_target]
+
+jobs:
+  pronto:
+
+    runs-on: ubuntu-latest
+
+    env:
+      # Requires the relevant gems to have a separate group in `Gemfile`
+      # At the time of writing there is no way to only install gems in specific group(s) by specifying the group name(s)
+      BUNDLE_WITHOUT: "default development test"
+      # `MAKE="make --jobs $(nproc)"` is from
+      # https://build.betterup.com/one-weird-trick-that-will-speed-up-your-bundle-install/
+      # Only works for MRI
+      #
+      # Using 4 since https://github.com/ruby/setup-ruby use 4
+      MAKE: "make --jobs 4"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+      - run: |
+          git fetch --no-tags --prune --depth=10 origin +refs/heads/*:refs/remotes/origin/*
+
+      # If your project only specifies its Ruby version in its
+      # Gemfile, you'll need to specify a version for the
+      # action to use. See documentation for the
+      # ruby/setup-ruby action for details.
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version:  "2.7"
+          # Run `bundle install` with cache when `true`
+          bundler-cache: true
+
+      - name: Setup pronto
+        run: gem install pronto pronto-rubocop
+      - name: Run Pronto
+        run: bundle exec pronto run -f github_status github_pr -c origin/${{ github.base_ref }}
+        env:
+          PRONTO_PULL_REQUEST_ID: ${{ github.event.pull_request.number }}
+          PRONTO_GITHUB_ACCESS_TOKEN: "${{ github.token }}"
+          BUNDLE_PATH: "vendor/bundle"
+```
+
+```ruby
+# Gemfile
+# This might not be the right way to specify the group(s) for these gems
+# Try it yourself
+group :development do
+  # Ruby static code analyzer
+  gem "rubocop", ">= 1.15.0", require: false, group: :pronto
+  gem 'rubocop-performance', ">= 1.11.0", require: false, group: :pronto
+  gem 'rubocop-rails', '>= 2.11.0', require: false, group: :pronto
+  gem 'rubocop-rake', '>= 0.5.1', require: false, group: :pronto
+
+  # Mainly for being run in GH Action
+  gem "pronto", require: false, group: :pronto
+  gem "pronto-rubocop", require: false, group: :pronto
+end
+```
+
+
 ### Notes:- 
 #### * Known Issues
 
